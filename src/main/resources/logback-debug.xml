@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Debug configuration - more verbose -->
+    <logger name="akka" level="INFO"/>
+    <logger name="org.apache.pekko" level="INFO"/>
+    <logger name="gibbon" level="DEBUG"/>
+    
+    <!-- Application logging -->
+    <logger name="pipeline" level="DEBUG"/>
+    <logger name="sources" level="DEBUG"/>
+    <logger name="flows" level="DEBUG"/>
+    <logger name="sinks" level="DEBUG"/>
+    <logger name="utils" level="DEBUG"/>
+
+    <root level="DEBUG">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
