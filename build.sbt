@@ -23,7 +23,7 @@ lazy val root = (project in file("."))
       "io.circe" %% "circe-parser" % "0.14.6",
       
       // Logging
-      "ch.qos.logback" % "logback-classic" % "1.4.11",
+      "ch.qos.logback" % "logback-classic" % "1.4.14",
       "com.typesafe.scala-logging" %% "scala-logging" % "3.9.5",
       
       // Testing

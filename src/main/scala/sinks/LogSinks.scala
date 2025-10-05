@@ -10,7 +10,7 @@ import scala.util.Try
 /**
  * Sink that writes log events to a JSON file
  */
-class JsonFileSink(filePath: String) extends Sink[Event[String, LogEntry]] {
+class JsonFileSink(filePath: String) extends Sink[String, LogEntry] {
   
   private var writer: Option[PrintWriter] = None
   
@@ -42,7 +42,7 @@ class JsonFileSink(filePath: String) extends Sink[Event[String, LogEntry]] {
 /**
  * Sink that prints high-severity alerts to console
  */
-class AlertSink extends Sink[Event[String, Alert]] {
+class AlertSink extends Sink[String, Alert] {
   
   override def write(event: Event[String, Alert]): Unit = {
     if (event != null) {
@@ -62,7 +62,7 @@ class AlertSink extends Sink[Event[String, Alert]] {
 /**
  * Sink that displays log metrics on console
  */
-class MetricsConsoleSink extends Sink[Event[String, LogMetrics]] {
+class MetricsConsoleSink extends Sink[String, LogMetrics] {
   
   override def write(event: Event[String, LogMetrics]): Unit = {
     if (event != null) {
@@ -84,7 +84,7 @@ class MetricsConsoleSink extends Sink[Event[String, LogMetrics]] {
 /**
  * Sink that simulates sending data to Elasticsearch
  */
-class ElasticsearchSink(indexName: String) extends Sink[Event[String, LogEntry]] {
+class ElasticsearchSink(indexName: String) extends Sink[String, LogEntry] {
   
   private var eventCount = 0
   

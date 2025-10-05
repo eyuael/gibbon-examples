@@ -13,12 +13,12 @@ import java.time.Instant
 class LogGeneratorSource(
   eventsPerSecond: Int,
   maxEvents: Option[Int] = None
-) extends Source[Event[String, LogEntry]] {
+) extends Source[String, LogEntry] {
   
   private val generator = new LogDataGenerator()
   private var eventCount = 0
   
-  override def generate(): Iterator[Event[String, LogEntry]] = {
+  override def events(): Iterator[Event[String, LogEntry]] = {
     new Iterator[Event[String, LogEntry]] {
       override def hasNext: Boolean = maxEvents match {
         case Some(max) => eventCount < max
@@ -50,9 +50,9 @@ class LogGeneratorSource(
 /**
  * Log source that reads and parses log files
  */
-class LogFileSource(filePath: String) extends Source[Event[String, LogEntry]] {
+class LogFileSource(filePath: String) extends Source[String, LogEntry] {
   
-  override def generate(): Iterator[Event[String, LogEntry]] = {
+  override def events(): Iterator[Event[String, LogEntry]] = {
     try {
       val source = scala.io.Source.fromFile(filePath)
       source.getLines().flatMap { line =>

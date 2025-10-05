@@ -241,7 +241,7 @@ export JAVA_OPTS="-Dlogback.configurationFile=src/main/resources/logback-debug.x
 
 ## 📚 Learn More
 
-- [Gibbon Framework Documentation](../README.md)
+- [Gibbon Framework Documentation](https://github.com/eyuaelberhe/Gibbon/README.md)
 - [Akka Streams Documentation](https://doc.akka.io/docs/akka/current/stream/index.html)
 - [Pekko Documentation](https://pekko.apache.org/docs/pekko/current/)
 

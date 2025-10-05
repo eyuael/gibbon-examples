@@ -1,14 +1,14 @@
 package pipeline
 
-import gibbon.core._
-import gibbon.akka._
-import gibbon.pekko._
 import models._
+import gibbon.core.{Event, Pipeline}
+import gibbon.runtime.{AkkaStreamingRuntime, PekkoStreamingRuntime}
 import sources._
-import sinks._
 import flows._
+import sinks._
 import utils._
 
+import akka.actor.ActorSystem
 import scala.concurrent.duration._
 import scala.concurrent.{Await, ExecutionContext}
 import java.time.Instant
@@ -50,11 +50,17 @@ object RealTimeLogAnalyticsPipeline extends App {
     |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     |""".stripMargin)
   
-  // Initialize runtime
+  // Initialize runtime with implicit ActorSystem and ExecutionContext
+  implicit val system: ActorSystem = ActorSystem("LogAnalyticsPipeline")
+  implicit val ec: ExecutionContext = system.dispatcher
+  
   val runtime = runtimeType.toLowerCase match {
     case "pekko" =>
       logger.info("Using Pekko streaming runtime")
-      new PekkoStreamingRuntime()
+      implicit val pekkoSystem: org.apache.pekko.actor.ActorSystem = 
+        org.apache.pekko.actor.ActorSystem("LogAnalyticsPipeline")
+      implicit val pekkoEc: ExecutionContext = pekkoSystem.dispatcher
+      new PekkoStreamingRuntime()(pekkoSystem, pekkoEc)
     case "akka" =>
       logger.info("Using Akka streaming runtime")
       new AkkaStreamingRuntime()
@@ -100,7 +106,7 @@ object RealTimeLogAnalyticsPipeline extends App {
     eventsPerSecond: Int,
     config: PipelineConfig,
     runtime: Any
-  ): SimplePipeline = {
+  ): Pipeline[_, _] = {
     
     logger.info(s"Building pipeline with source: $sourceType, runtime: ${runtime.getClass.getSimpleName}")
     
@@ -128,15 +134,10 @@ object RealTimeLogAnalyticsPipeline extends App {
     val metricsSink = new MetricsConsoleSink()
     val alertSink = new AlertSink()
     
-    // Build the complete pipeline with branching
+    // Build the complete pipeline
     import scala.concurrent.ExecutionContext
     implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
-    Pipeline.builder()
-      .source(source)
-      .flow(filterFlow)
-      .flow(enrichmentFlow)
-      .sink(jsonSink)
-      .build()
+    Pipeline(source, filterFlow, jsonSink)
   }
   
   /**

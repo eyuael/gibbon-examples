@@ -4,9 +4,10 @@ import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 import scala.concurrent.duration._
 import scala.concurrent.Await
-import gibbon.core._
-import gibbon.akka._
+import java.time.Instant
 import models._
+import gibbon.core._
+import gibbon.akka.AkkaStreamingRuntime
 import sources.LogGeneratorSource
 import flows._
 import sinks._
@@ -45,7 +46,7 @@ class LogAnalyticsPipelineTest extends AnyFunSuite with Matchers {
       timestamp = Instant.now(),
       level = LogLevel.INFO,
       service = "test-service",
-      message = "Test log entry",
+      message = "Test log entry response_time: 150",
       userId = Some("user123"),
       requestId = Some("req456"),
       responseTime = None,
@@ -53,34 +54,35 @@ class LogAnalyticsPipelineTest extends AnyFunSuite with Matchers {
     )
     
     val enrichmentFlow = new LogEnrichmentFlow()
+    val testEvent = Event("test", testLog, Instant.now(), Map.empty)
     
     // Test that enrichment adds response time and severity score
-    val enriched = enrichmentFlow.enrichLog(testLog)
+    val enriched = enrichmentFlow.transform(testEvent)
     
-    enriched.responseTime shouldBe defined
-    enriched.metadata should contain key "severity_score"
+    enriched.value.metadata should contain key "responseTimeMs"
+    enriched.value.metadata should contain key "severityScore"
   }
   
   test("Error detection should identify high error rates") {
-    val errorLogs = (1 to 10).map { i =>
-      LogEntry(
-        timestamp = Instant.now(),
-        level = LogLevel.ERROR,
-        service = "test-service",
-        message = s"Error $i",
-        userId = Some(s"user$i"),
-        requestId = Some(s"req$i"),
-        responseTime = Some(1000 + i * 100),
-        metadata = Map.empty
-      )
-    }
+    val errorLog = LogEntry(
+      timestamp = Instant.now(),
+      level = LogLevel.ERROR,
+      service = "test-service",
+      message = "Database connection failed",
+      userId = Some("user1"),
+      requestId = Some("req1"),
+      responseTime = Some(1000),
+      metadata = Map.empty
+    )
     
-    val errorDetectionFlow = new ErrorDetectionFlow(errorRateThreshold = 0.05)
+    val errorDetectionFlow = new ErrorDetectionFlow(errorThreshold = 0.05, consecutiveErrors = 3)
+    val testEvent = Event("test", errorLog, Instant.now(), Map.empty)
     
     // Test error detection logic
-    val shouldAlert = errorDetectionFlow.shouldAlert(errorLogs.head, errorLogs.size, 100)
+    val alertEvent = errorDetectionFlow.transform(testEvent)
     
-    shouldAlert shouldBe true
+    alertEvent.value.alertType should not be "NO_ALERT"
+    alertEvent.value.severity shouldBe "HIGH"
   }
   
   override def afterAll(): Unit = {
